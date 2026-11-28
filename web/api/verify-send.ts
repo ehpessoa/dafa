@@ -1,5 +1,5 @@
 // POST /api/verify-send  { token }  → envia por WhatsApp o código de 6 dígitos que verifica o número do cadastro.
-import { firstName, json, rpc, sendWhatsAppText } from './_lib/server.js';
+import { json, rpc, sendWhatsApp } from './_lib/server.js';
 
 interface Issue { throttled?: boolean; name?: string; phone?: string; code?: string }
 
@@ -12,12 +12,7 @@ export default {
       const issue = await rpc<Issue | null>('app_verify_issue', { p_token: body.token });
       if (!issue) return json({ error: 'Sessão inválida ou WhatsApp já verificado.' }, 400);
       if (issue.throttled) return json({ error: 'Aguarde 1 minuto para pedir um novo código.' }, 429);
-      await sendWhatsAppText(issue.phone ?? '', [
-        `Olá, ${firstName(issue.name ?? '')}! 👋`,
-        '',
-        `Seu código de verificação da *DAFA* é: *${issue.code}*`,
-        'Ele vale por 15 minutos. Se não foi você, ignore esta mensagem.',
-      ].join('\n'));
+      await sendWhatsApp(issue.phone ?? '', 'codigo_verificacao', [issue.code ?? '']);
       return json({ ok: true });
     } catch (e) {
       console.error('verify-send:', e instanceof Error ? e.message : e);

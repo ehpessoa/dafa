@@ -2,7 +2,7 @@
 //   header  x-cron-secret: <mesmo valor do segredo "dafa_cron_secret" do Vault>
 //   corpo   { "force": true }  → ignora a regra de fim de semana (testes manuais)
 // Avisa por WhatsApp (e o banco cria a notificação no app) os alunos com entrega semanal vencida, e resume para os tutores.
-import { json, rpc, sendWhatsAppText } from './_lib/server.js';
+import { json, rpc, sendWhatsApp } from './_lib/server.js';
 import { runOverdueAlerts } from './_lib/overdue.js';
 
 export default {
@@ -16,7 +16,7 @@ export default {
     const body = (await request.json().catch(() => ({}))) as { force?: unknown };
     try {
       const summary = await runOverdueAlerts({
-        rpc, send: sendWhatsAppText,
+        rpc, send: sendWhatsApp,
         sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
         appUrl: (process.env.APP_URL ?? '').trim() || 'https://dafa-rho.vercel.app',
       }, body.force === true);

@@ -9,7 +9,9 @@
     "compute:references": "node scripts/compute-references.mjs",
     "test:ai": "node scripts/test-ai-grading.mjs",
     "test:auth": "node scripts/test-auth.mjs",
-    "test:overdue": "node scripts/test-overdue.mjs"
+    "test:overdue": "node scripts/test-overdue.mjs",
+    "test:whatsapp": "node scripts/test-whatsapp.mjs",
+    "sync:whatsapp": "node scripts/sync-whatsapp-templates.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.15",

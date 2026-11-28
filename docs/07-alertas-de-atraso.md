@@ -38,7 +38,7 @@ flowchart LR
   V -->|alerts_overdue_claim| D[(Supabase)]
   D -->|regras + notificações no app| D
   D -->|quem avisar| V
-  V -->|Evolution API| W[📲 WhatsApp<br/>aluno e tutores]
+  V -->|Cloud API · template| W[📲 WhatsApp<br/>aluno e tutores]
   V -->|alerts_overdue_result| D
 ```
 
@@ -47,7 +47,7 @@ O **banco** decide quem é avisado e já cria as notificações no app; a funç�
 ## Configuração
 
 1. **Migration** `20261106000022_overdue_alerts.sql`.
-2. **Variáveis no Vercel** (já usadas pelo WhatsApp): `EVOLUTION_API_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE`, `SUPABASE_SERVICE_ROLE_KEY`. Opcional: `APP_URL` (padrão `https://dafa-rho.vercel.app`) — endereço usado nos links das mensagens.
+2. **Variáveis no Vercel** (já usadas pelo WhatsApp): `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`; os templates `dafa_atraso_aluno` e `dafa_atraso_tutor` precisam estar aprovados ([08](08-whatsapp-cloud-api.md)). Opcional: `APP_URL` (padrão `https://dafa-rho.vercel.app`) — endereço usado nos links das mensagens.
 3. **Segredo do agendador** no Vault do Supabase, `dafa_cron_secret` (o mesmo do job de correção por IA). A rota não precisa de variável nova: ela valida o segredo chamando o banco (`cron_secret_ok`).
 4. **Agendar** (SQL Editor):
 
@@ -72,5 +72,5 @@ Pausar o job: `select cron.unschedule('dafa-alertas-atraso');`
 ## Limites
 
 - O WhatsApp é enviado em sequência com pausa de ~0,8 s entre mensagens (e a rota tem limite de 60 s): até **40 alunos por rodada**; se houver mais, o restante é avisado na rodada seguinte.
-- Se a Evolution API falhar para um aluno, **não há nova tentativa no mesmo dia**; o aviso será repetido na rodada de 3 dias depois, e o app já mostra a notificação.
+- Se o envio pela Cloud API falhar (inclusive template ainda não aprovado) para um aluno, **não há nova tentativa no mesmo dia**; o aviso será repetido na rodada de 3 dias depois, e o app já mostra a notificação.
 - "Entregou" é verificado só pela existência de uma tentativa; a qualidade e a aprovação são tratadas no fluxo de correção.

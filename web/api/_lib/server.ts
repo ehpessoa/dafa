@@ -1,7 +1,9 @@
 // Utilitários das funções serverless (Vercel). Rodam só no servidor: as chaves abaixo NÃO têm prefixo
 // VITE_ e nunca chegam ao navegador.
-//   EVOLUTION_API_URL / EVOLUTION_API_KEY / EVOLUTION_INSTANCE  → Evolution API (WhatsApp)
+//   WHATSAPP_PHONE_NUMBER_ID / WHATSAPP_ACCESS_TOKEN (opcional: WHATSAPP_GRAPH_VERSION) → WhatsApp Cloud API oficial da Meta
 //   SUPABASE_URL (ou VITE_SUPABASE_URL) / SUPABASE_SERVICE_ROLE_KEY → chama as RPCs restritas
+
+import { sendTemplate, type TemplateKey } from './whatsapp.js';
 
 const env = (k: string) => (process.env[k] ?? '').trim();
 
@@ -24,22 +26,9 @@ export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise
   return data as T;
 }
 
-/** Envia texto pelo WhatsApp via Evolution API (POST /message/sendText/{instance}). `phone` já vem com DDI. */
-export async function sendWhatsAppText(phone: string, text: string): Promise<void> {
-  const base = env('EVOLUTION_API_URL'), key = env('EVOLUTION_API_KEY'), instance = env('EVOLUTION_INSTANCE');
-  if (!base || !key || !instance) throw new Error('Servidor sem EVOLUTION_API_URL / EVOLUTION_API_KEY / EVOLUTION_INSTANCE.');
-  const number = phone.replace(/\D/g, '');
-  if (number.length < 12) throw new Error('Número de WhatsApp inválido.');
-  const res = await fetch(`${base.replace(/\/$/, '')}/message/sendText/${encodeURIComponent(instance)}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', apikey: key },
-    body: JSON.stringify({ number, text }),
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    const msg = (data as { message?: unknown }).message;
-    throw new Error(typeof msg === 'string' ? msg : `Evolution API HTTP ${res.status}`);
-  }
+/** Envia um template aprovado pelo WhatsApp (Cloud API). `phone` já vem com DDI. Catálogo e regras: ./whatsapp.ts. */
+export async function sendWhatsApp(phone: string, key: TemplateKey, values: readonly string[]): Promise<void> {
+  await sendTemplate({ phoneNumberId: env('WHATSAPP_PHONE_NUMBER_ID'), accessToken: env('WHATSAPP_ACCESS_TOKEN'), graphVersion: env('WHATSAPP_GRAPH_VERSION') }, phone, key, values);
 }
 
 export const firstName = (full: string) => full.trim().split(/\s+/)[0] || 'aluno';

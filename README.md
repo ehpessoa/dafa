@@ -25,7 +25,7 @@ flowchart LR
 | Banco e API | Supabase (Postgres) acessado apenas via RPCs `security definer` | Currículo, usuários, entregas e avaliações |
 | Autenticação | Própria do app (e-mail e senha, tabela `app_users`, sessões com token), cadastro por convite e WhatsApp verificado | Perfis **aluno** e **tutor** |
 | Correção por IA | Gemini, via Edge Functions do Supabase (`supabase/functions/`) e agendamento `pg_cron` | Nota por gabarito e aprovação automática |
-| WhatsApp | Evolution API, chamada pelo servidor (`web/api/`, Vercel) | Convites, verificação do número, recuperação de senha e alertas de atraso |
+| WhatsApp | WhatsApp Cloud API oficial da Meta (templates), chamada pelo servidor (`web/api/`, Vercel) | Convites, verificação do número, recuperação de senha e alertas de atraso |
 | Hospedagem do app | Vercel (`web/vercel.json`) | Publicação |
 | Ferramentas ensinadas | Excel, Power BI, Python, SQL | Conteúdo das sessões |
 | Scripts (`scripts/`) | Node.js (`.mjs`), Python, PGlite | Geração de conteúdo, validação SQL, testes e geração dos `.xlsx` |

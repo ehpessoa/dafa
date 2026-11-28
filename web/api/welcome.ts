@@ -1,5 +1,5 @@
 // POST /api/welcome  { token }  → envia a confirmação de cadastro por WhatsApp (uma única vez por conta).
-import { firstName, json, rpc, sendWhatsAppText } from './_lib/server.js';
+import { firstName, json, rpc, sendWhatsApp } from './_lib/server.js';
 
 interface Claim { user_id: string; name: string; email: string; phone: string }
 
@@ -12,14 +12,7 @@ export default {
       const claim = await rpc<Claim | null>('app_welcome_claim', { p_token: body.token });
       if (!claim) return json({ sent: false });                       // já enviada, sem telefone ou sessão inválida
       try {
-        await sendWhatsAppText(claim.phone, [
-          `Olá, ${firstName(claim.name)}! 🎉`,
-          '',
-          'Seu cadastro na *DAFA* foi criado com sucesso.',
-          `📧 Acesso: ${claim.email}`,
-          '',
-          'Comece pelo Dia 1 do programa — bons estudos! 📊',
-        ].join('\n'));
+        await sendWhatsApp(claim.phone, 'boas_vindas', [firstName(claim.name), claim.email]);
       } catch (e) {
         await rpc('app_welcome_release', { p_user: claim.user_id }).catch(() => undefined);
         throw e;

@@ -63,13 +63,13 @@ sequenceDiagram
 
 ### WhatsApp: confirmação de cadastro e recuperação de senha
 
-O cadastro pede o WhatsApp no formato `(99) 99999-9999`. O envio usa a Evolution API (`https://zap.senszia.com`) **pelo servidor** — as funções `web/api/welcome.ts`, `web/api/verify-send.ts` e `web/api/reset-request.ts` (Vercel) — para que a apikey nunca vá ao navegador.
+O cadastro pede o WhatsApp no formato `(99) 99999-9999`. O envio usa a **WhatsApp Cloud API oficial da Meta** **pelo servidor** — as funções `web/api/welcome.ts`, `web/api/verify-send.ts`, `web/api/reset-request.ts`, `web/api/phone-change-send.ts`, `web/api/invite-send.ts` e `web/api/overdue-alerts.ts` (Vercel) — para que o token nunca vá ao navegador. Cada mensagem é um **template aprovado**; catálogo, cadastro na Meta e solução de problemas em [08-whatsapp-cloud-api.md](08-whatsapp-cloud-api.md).
 
 | Variável (Vercel → Settings → Environment Variables, **sem** prefixo `VITE_`) | Valor |
 |---|---|
-| `EVOLUTION_API_URL` | `https://zap.senszia.com` |
-| `EVOLUTION_API_KEY` | apikey da instância |
-| `EVOLUTION_INSTANCE` | nome da instância já conectada (QR) |
+| `WHATSAPP_PHONE_NUMBER_ID` | *WhatsApp Manager → Telefones* (ID do número, só dígitos) |
+| `WHATSAPP_ACCESS_TOKEN` | token permanente de usuário do sistema (`whatsapp_business_messaging`) |
+| `WHATSAPP_GRAPH_VERSION` | opcional; padrão `v20.0` |
 | `SUPABASE_SERVICE_ROLE_KEY` | *Project Settings → API → service_role* (secreta) |
 | `VITE_SUPABASE_URL` | já usada pelo app (o servidor a reaproveita) |
 

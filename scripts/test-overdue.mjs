@@ -116,8 +116,8 @@ c = await svc('alerts_overdue_claim', false, '2026-11-26', 1); assert.equal(c.st
 
 // ── 8) resultado do envio; status inválido é ignorado ──
 const aid = c.students[0].alert_id;
-await svc('alerts_overdue_result', aid, 'failed', 'Evolution API HTTP 500'); let row = (await db.query(`select whatsapp_status s, whatsapp_error e from public.overdue_alerts where id = $1`, [aid])).rows[0];
-assert.deepEqual([row.s, row.e], ['failed', 'Evolution API HTTP 500']);
+await svc('alerts_overdue_result', aid, 'failed', 'WhatsApp Cloud API HTTP 500'); let row = (await db.query(`select whatsapp_status s, whatsapp_error e from public.overdue_alerts where id = $1`, [aid])).rows[0];
+assert.deepEqual([row.s, row.e], ['failed', 'WhatsApp Cloud API HTTP 500']);
 await svc('alerts_overdue_result', aid, 'hackeado'); row = (await db.query(`select whatsapp_status s from public.overdue_alerts where id = $1`, [aid])).rows[0]; assert.equal(row.s, 'failed');
 
 // ── 9) permissões: nada disso é chamável pela chave pública ──
@@ -136,7 +136,7 @@ for (const bad of ['segredo-errado-1234567890', 'curto', '', null]) assert.equal
 const out = new URL('../.tmp/overdue-build/', import.meta.url).pathname;
 rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true }); writeFileSync(out + 'package.json', '{"type":"module"}');
 execFileSync('web/node_modules/.bin/tsc', ['--ignoreConfig', 'web/api/_lib/overdue.ts', '--outDir', out, '--module', 'nodenext', '--moduleResolution', 'nodenext',
-  '--target', 'es2022', '--strict', '--skipLibCheck', '--lib', 'es2022'], { stdio: 'inherit' });
+  '--target', 'es2022', '--strict', '--skipLibCheck', '--lib', 'es2022,dom'], { stdio: 'inherit' });
 const { runOverdueAlerts, studentMessage, tutorMessage, dateBR } = await import(pathToFileURL(out + 'overdue.js').href);
 assert.equal(dateBR('2026-11-13'), '13/11');
 
@@ -145,7 +145,7 @@ const sent = [], sleeps = [];
 let failFor = null;
 const deps = (over = {}) => ({
   rpc: (fn, args) => svc(fn, ...Object.values(args)),
-  send: async (phone, text) => { if (failFor && phone.endsWith(failFor)) throw new Error('Evolution API HTTP 500'); sent.push({ phone, text }); },
+  send: async (phone, key, values) => { if (failFor && phone.endsWith(failFor)) throw new Error('WhatsApp Cloud API HTTP 500'); sent.push({ phone, key, values }); },
   sleep: async (ms) => { sleeps.push(ms); }, appUrl: 'https://app.exemplo.com/', gapMs: 700, ...over,
 });
 // sábado: nada
@@ -157,22 +157,22 @@ failFor = String(phoneN - 1).slice(-4);                                  // falh
 const bia4 = (await db.query(`select right(phone,4) p from public.app_users where id = $1`, [bia.user.id])).rows[0].p; failFor = bia4;
 const summary = await runOverdueAlerts(deps({ rpc: (fn, args) => (fn === 'alerts_overdue_claim' ? svc(fn, false, '2026-11-16') : svc(fn, ...Object.values(args))) }));
 assert.deepEqual([summary.students_alerted, summary.whatsapp_sent, summary.whatsapp_failed, summary.tutors_notified], [2, 1, 1, 2]);
-const toAna = sent.find((m) => m.text.startsWith('Olá, Ana!'));
-assert.match(toAna.text, /\*Semana 1\* — .* \(venceu em 13\/11 · 3 dias de atraso\)/); assert.match(toAna.text, /https:\/\/app\.exemplo\.com\/sessao\/5\?tab=exercicios/); assert.match(toAna.text, /fale com o tutor/);
-const toTutor = sent.filter((m) => m.text.startsWith('📋'));
+const toAna = sent.find((m) => m.key === 'atraso_aluno' && m.values[0] === 'Ana');
+assert.equal(toAna.values[1], '1'); assert.match(toAna.values[2], /Semana 1 - .* \(venceu em 13\/11 - 3 dias de atraso\)/); assert.equal(toAna.values[3], 'https://app.exemplo.com/sessao/5?tab=exercicios');
+const toTutor = sent.filter((m) => m.key === 'atraso_tutor');
 assert.equal(toTutor.length, 1, 'só o tutor com WhatsApp recebe a mensagem (o outro recebe só a notificação no app)');
-assert.match(toTutor[0].text, /Avisamos hoje 2 alunos/); assert.match(toTutor[0].text, /Ana Souza — Semana 1 \(3 dias\)/); assert.match(toTutor[0].text, /1 com alertas pausados/); assert.match(toTutor[0].text, /app\.exemplo\.com\/tutor\/alunos/);
+assert.equal(toTutor[0].values[0], '2'); assert.match(toTutor[0].values[1], /Ana Souza - Semana 1 \(3 dias\)/); assert.equal(toTutor[0].values[2], '1', 'alunos com alertas pausados'); assert.equal(toTutor[0].values[3], 'https://app.exemplo.com/tutor/alunos');
 assert.ok(sleeps.length >= 2 && sleeps.every((s) => s === 700), 'pausa entre mensagens');
 const st = Object.fromEntries((await db.query(`select s.full_name n, a.whatsapp_status st, a.whatsapp_error e from public.overdue_alerts a join public.app_users s on s.id = a.student_id`)).rows.map((r) => [r.n, r]));
-assert.equal(st['Ana Souza'].st, 'sent'); assert.equal(st['Bia Lima'].st, 'failed'); assert.match(st['Bia Lima'].e, /Evolution API HTTP 500/);
+assert.equal(st['Ana Souza'].st, 'sent'); assert.equal(st['Bia Lima'].st, 'failed'); assert.match(st['Bia Lima'].e, /WhatsApp Cloud API HTTP 500/);
 // aluno sem telefone cadastrado: só a notificação no app; status 'skipped'
 await db.exec('delete from public.overdue_alerts'); await db.query(`update public.app_users set phone = null where id = $1`, [ana.user.id]); sent.length = 0; failFor = null;
 const s2 = await runOverdueAlerts(deps({ rpc: (fn, args) => (fn === 'alerts_overdue_claim' ? svc(fn, false, '2026-11-16') : svc(fn, ...Object.values(args))) }));
-assert.equal(s2.whatsapp_skipped, 1); assert.ok(!sent.some((m) => m.text.startsWith('Olá, Ana!')));
+assert.equal(s2.whatsapp_skipped, 1); assert.ok(!sent.some((m) => m.key === 'atraso_aluno' && m.values[0] === 'Ana'));
 // várias semanas e mensagens longas
 const many = { name: 'Zé da Silva', items: [1, 2, 3, 4].map((w) => ({ week: w, title: `T${w}`, due_date: `2026-11-${10 + w}`, days_late: 1, session_day: 5 * w })), first_day: 5 };
-const txt = studentMessage(many, 'https://x.com'); assert.match(txt, /Suas entregas semanais estão em atraso/); assert.match(txt, /e mais 1/); assert.match(txt, /1 dia de atraso/); assert.ok(!txt.includes('1 dias'));
-assert.match(tutorMessage(Array.from({ length: 17 }, (_, i) => ({ name: `A${i}`, worst_days: 2, items: [{ week: 1 }] })), 0, 'https://x.com'), /e mais 2/);
+const msg = studentMessage(many, 'https://x.com'), txt = msg.values[2]; assert.equal(msg.values[1], '4'); assert.match(txt, /e mais 1/); assert.match(txt, /1 dia de atraso/); assert.ok(!txt.includes('1 dias'));
+assert.match(tutorMessage(Array.from({ length: 17 }, (_, i) => ({ name: `A${i}`, worst_days: 2, items: [{ week: 1 }] })), 0, 'https://x.com').values[1], /e mais 2/);
 
 rmSync(out, { recursive: true, force: true });
 console.log('✅ Alertas de atraso: regras, pausa por aluno, intervalo/teto, tutores, permissões e envio — todos os testes passaram');

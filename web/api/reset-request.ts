@@ -1,6 +1,6 @@
 // POST /api/reset-request  { email }  → envia por WhatsApp o código de 6 dígitos para redefinir a senha.
 // A resposta é sempre a mesma (exista a conta ou não) para não revelar quais e-mails estão cadastrados.
-import { firstName, json, rpc, sendWhatsAppText } from './_lib/server.js';
+import { json, rpc, sendWhatsApp } from './_lib/server.js';
 
 interface Issue { throttled?: boolean; name?: string; phone?: string; code?: string }
 
@@ -13,12 +13,7 @@ export default {
     try {
       const issue = await rpc<Issue | null>('app_wa_reset_issue', { p_email: email });
       if (issue?.code && issue.phone) {
-        await sendWhatsAppText(issue.phone, [
-          `Olá, ${firstName(issue.name ?? '')}! 🔐`,
-          '',
-          `Seu código para redefinir a senha da *DAFA* é: *${issue.code}*`,
-          'Ele vale por 15 minutos. Se não foi você, ignore esta mensagem.',
-        ].join('\n'));
+        await sendWhatsApp(issue.phone, 'codigo_verificacao', [issue.code]);
       }
       return json({ ok: true });
     } catch (e) {

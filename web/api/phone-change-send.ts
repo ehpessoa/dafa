@@ -1,6 +1,6 @@
 // POST /api/phone-change-send  { token, password, phone }
 // Confere a senha atual e envia por WhatsApp, para o NOVO número, o código que confirma a troca.
-import { firstName, json, rpc, sendWhatsAppText } from './_lib/server.js';
+import { json, rpc, sendWhatsApp } from './_lib/server.js';
 
 interface Issue { error?: string; throttled?: boolean; name?: string; phone?: string; code?: string }
 
@@ -19,12 +19,7 @@ export default {
     if (issue.error) return json({ error: issue.error }, 400);
     if (issue.throttled) return json({ error: 'Aguarde 1 minuto para pedir um novo código.' }, 429);
     try {
-      await sendWhatsAppText(issue.phone ?? '', [
-        `Olá, ${firstName(issue.name ?? '')}! 📲`,
-        '',
-        `Seu código para confirmar o novo WhatsApp na *DAFA* é: *${issue.code}*`,
-        'Ele vale por 15 minutos. Se não foi você, ignore esta mensagem.',
-      ].join('\n'));
+      await sendWhatsApp(issue.phone ?? '', 'codigo_verificacao', [issue.code ?? '']);
     } catch (e) {
       console.error('phone-change-send:', e instanceof Error ? e.message : e);
       return json({ error: 'Não foi possível enviar o código agora. Tente novamente em instantes.' }, 502);

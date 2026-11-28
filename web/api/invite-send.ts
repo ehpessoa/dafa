@@ -1,6 +1,6 @@
 // POST /api/invite-send  { token, name, email, phone, role? }  (token = sessão do TUTOR)
 // Cria o convite personalizado e envia por WhatsApp o link do app com o token do convite.
-import { firstName, json, rpc, sendWhatsAppText } from './_lib/server.js';
+import { firstName, json, rpc, sendWhatsApp } from './_lib/server.js';
 
 interface Issued { id: string; invite: string; name: string; phone: string; role: 'student' | 'teacher' }
 
@@ -22,16 +22,7 @@ export default {
     const base = (process.env.APP_URL ?? '').trim() || new URL(request.url).origin;
     const link = `${base.replace(/\/$/, '')}/?convite=${issued.invite}`;
     try {
-      await sendWhatsAppText(issued.phone, [
-        `Olá, ${firstName(issued.name)}! 👋`,
-        '',
-        issued.role === 'teacher' ? 'Você foi convidado(a) para ser *tutor(a)* no treinamento de Análise de Dados da *DAFA* 🎓' : 'Você foi convidado(a) para o treinamento de *Análise de Dados da DAFA* 📊',
-        '',
-        'Toque no link abaixo, escolha sua senha e confirme para criar sua conta:',
-        link,
-        '',
-        'O convite é pessoal e vale por 7 dias.',
-      ].join('\n'));
+      await sendWhatsApp(issued.phone, issued.role === 'teacher' ? 'convite_tutor' : 'convite_aluno', [firstName(issued.name), link]);
     } catch (e) {
       await rpc('app_invite_revoke_by_id', { p_id: issued.id }).catch(() => undefined);
       console.error('invite-send:', e instanceof Error ? e.message : e);

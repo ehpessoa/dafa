@@ -74,7 +74,7 @@ O cadastro pede o WhatsApp no formato `(99) 99999-9999`. O envio usa a **WhatsAp
 | `VITE_SUPABASE_URL` | já usada pelo app (o servidor a reaproveita) |
 
 - **Verificação no cadastro:** ao criar a conta, `/api/verify-send` envia um código de 6 dígitos ao número informado. Enquanto o código não for confirmado (`app_verify_confirm`), a conta fica **não verificada** e o servidor recusa currículo, entregas e avaliações (`app_bootstrap`, `app_submit`, `app_review`); o app mostra a tela "Confirme seu WhatsApp" (reenviar código, corrigir número errado, sair). Código: validade 15 min, 5 tentativas, guardado só como hash, 1 envio por minuto. Contas anteriores à migration 006 ficam como verificadas.
-- **Boas-vindas:** depois de verificar, o app chama `/api/welcome` com o token; o servidor envia a confirmação de cadastro **uma única vez** por conta.
+- **Boas-vindas:** desligadas. A Meta recusou o template `dafa_boas_vindas` (`INCORRECT_CATEGORY`); `/api/welcome` agora não envia nada e o app não a chama mais.
 - **Esqueci minha senha:** `/api/reset-request` gera um código de 6 dígitos (validade 15 min, 5 tentativas, guardado só como hash, 1 pedido por minuto) e envia ao WhatsApp cadastrado. O aluno informa código + nova senha (`app_wa_reset_confirm`); as sessões antigas são encerradas. A resposta é igual exista a conta ou não (não revela e-mails cadastrados).
 - As funções que veem telefone/código (`app_verify_issue`, `app_welcome_claim`, `app_wa_reset_issue`) só são executáveis pela `service_role`.
 - Contas criadas antes da migration 015 não têm WhatsApp e, por isso, não usam a recuperação por WhatsApp (use o código do tutor ou o SQL abaixo). Para cadastrar o número: `update public.app_users set phone = '5511999998888' where email = '...';`

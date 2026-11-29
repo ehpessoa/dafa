@@ -80,15 +80,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const acceptInvite = async (invite: string, password: string) => {
     const r = await api<AuthResult>('app_invite_accept', { p_invite: invite, p_password: password });
     accept(r);
-    post('/api/welcome', { token: r.token }).catch(() => undefined);
   };
   const sendVerificationCode = async () => { await post('/api/verify-send', { token }); };
   const confirmVerification = async (code: string) => {
     const r = await api<{ ok?: boolean; error?: string; user?: Profile }>('app_verify_confirm', { p_token: token, p_code: code });
     if (!r.ok || !r.user) throw new Error(r.error ?? 'Não foi possível verificar o código.');
     setProfile(r.user);
-    // Confirmação do cadastro por WhatsApp (uma única vez; falha aqui não impede o uso do app).
-    post('/api/welcome', { token }).catch(() => undefined);
   };
   const changePhone = async (phone: string) => { setProfile(await api<Profile>('app_change_phone', { p_token: token, p_phone: phone })); };
   /** Pede o código de redefinição; o backend envia por e-mail (resposta igual exista a conta ou não). */

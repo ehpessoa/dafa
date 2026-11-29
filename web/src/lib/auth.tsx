@@ -18,8 +18,8 @@ interface Ctx {
   requestPhoneChange: (password: string, phone: string) => Promise<void>;
   confirmPhoneChange: (code: string) => Promise<void>;
   acceptInvite: (invite: string, password: string) => Promise<void>;
-  requestWhatsAppReset: (email: string) => Promise<void>;
-  confirmWhatsAppReset: (email: string, code: string, password: string) => Promise<void>;
+  requestEmailReset: (email: string) => Promise<void>;
+  confirmEmailReset: (email: string, code: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 const AuthCtx = createContext<Ctx | null>(null);
@@ -91,9 +91,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     post('/api/welcome', { token }).catch(() => undefined);
   };
   const changePhone = async (phone: string) => { setProfile(await api<Profile>('app_change_phone', { p_token: token, p_phone: phone })); };
-  /** Pede o código de redefinição; o backend envia por WhatsApp (resposta igual exista a conta ou não). */
-  const requestWhatsAppReset = async (email: string) => { await post('/api/reset-request', { email }); };
-  const confirmWhatsAppReset = async (email: string, code: string, password: string) => {
+  /** Pede o código de redefinição; o backend envia por e-mail (resposta igual exista a conta ou não). */
+  const requestEmailReset = async (email: string) => { await post('/api/reset-request', { email }); };
+  const confirmEmailReset = async (email: string, code: string, password: string) => {
     const r = await api<{ ok?: boolean; error?: string }>('app_wa_reset_confirm', { p_email: email, p_code: code, p_password: password });
     if (!r.ok) throw new Error(r.error ?? 'Não foi possível redefinir a senha.');
   };
@@ -103,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (t) { try { await api('app_logout', { p_token: t }); } catch { /* sessão já removida localmente */ } }
   };
 
-  return <AuthCtx.Provider value={{ token, profile, loading, isTeacher: profile?.role === 'teacher', signIn, signUp, updateProfile, changePassword, requestPhoneChange, confirmPhoneChange, acceptInvite, sendVerificationCode, confirmVerification, changePhone, requestWhatsAppReset, confirmWhatsAppReset, signOut }}>{children}</AuthCtx.Provider>;
+  return <AuthCtx.Provider value={{ token, profile, loading, isTeacher: profile?.role === 'teacher', signIn, signUp, updateProfile, changePassword, requestPhoneChange, confirmPhoneChange, acceptInvite, sendVerificationCode, confirmVerification, changePhone, requestEmailReset, confirmEmailReset, signOut }}>{children}</AuthCtx.Provider>;
 }
 export function useAuth() {
   const c = useContext(AuthCtx);

@@ -6,7 +6,7 @@ import { TRAILS, HIGHLIGHTS } from './landingContent';
 
 export default function Login() {
   const { signIn, signUp, requestEmailReset, confirmEmailReset } = useAuth();
-  const [mode, setMode] = useState<'entrar' | 'cadastrar' | 'recuperar'>('cadastrar');
+  const [mode, setMode] = useState<'entrar' | 'cadastrar' | 'recuperar'>('entrar');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,8 +79,8 @@ export default function Login() {
       <div className="right">
         <form className="card stack" style={{ maxWidth: 400, width: '100%' }} onSubmit={submit}>
           <div className="tabs" style={{ margin: 0 }} role="tablist">
-            <button type="button" role="tab" aria-selected={signup} className={signup ? 'on' : ''} onClick={() => { setMode('cadastrar'); setErr(''); }}>Criar conta</button>
-            <button type="button" role="tab" aria-selected={mode === 'entrar'} className={mode === 'entrar' ? 'on' : ''} onClick={() => { setMode('entrar'); setErr(''); }}>Entrar</button>
+            <button type="button" role="tab" aria-selected={mode === 'entrar' || recover} className={mode === 'entrar' || recover ? 'on' : ''} onClick={() => { setMode('entrar'); setErr(''); setInfo(''); }}>Entrar</button>
+            <button type="button" role="tab" aria-selected={signup} className={signup ? 'on' : ''} onClick={() => { setMode('cadastrar'); setErr(''); setInfo(''); }}>Criar conta</button>
           </div>
           <p className="muted" style={{ margin: 0 }}>
             {recover ? (method === 'email'
@@ -92,14 +92,17 @@ export default function Login() {
           {signup && (<div><label htmlFor="name">Nome completo</label>
             <input id="name" type="text" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" /></div>)}
           <div><label htmlFor="email">E-mail</label>
-            <input id="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" readOnly={recover && method === 'email' && step === 'codigo'} /></div>
+            <input id="email" type="email" autoComplete="email" autoFocus required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" readOnly={recover && method === 'email' && step === 'codigo'} /></div>
           {signup && (<div><label htmlFor="phone">WhatsApp <span className="muted small">(confirmação e avisos)</span></label>
             <input id="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={15} pattern="\(\d{2}\) 9\d{4}-\d{4}" title="Use o formato (99) 99999-9999"
               value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} placeholder="(99) 99999-9999" /></div>)}
           {recover && !(method === 'email' && step === 'email') && (<div><label htmlFor="rcode">{method === 'email' ? 'Código de 6 dígitos' : 'Código de redefinição'}</label>
             <input id="rcode" type="text" autoComplete={method === 'email' ? 'one-time-code' : 'off'} inputMode={method === 'email' ? 'numeric' : undefined} required maxLength={method === 'email' ? 6 : 20}
               value={resetCode} onChange={(e) => setResetCode(method === 'email' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value)} placeholder={method === 'email' ? '000000' : 'Ex.: ABCD-2345'} /></div>)}
-          {!(recover && method === 'email' && step === 'email') && (<div><label htmlFor="password">{recover ? 'Nova senha' : 'Senha'} {(signup || recover) && <span className="muted small">(mínimo 8 caracteres)</span>}</label>
+          {!(recover && method === 'email' && step === 'email') && (<div><div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+              <label htmlFor="password" style={{ margin: 0 }}>{recover ? 'Nova senha' : 'Senha'} {(signup || recover) && <span className="muted small">(mínimo 8 caracteres)</span>}</label>
+              {mode === 'entrar' && <a href="#" className="small" onClick={(e) => { e.preventDefault(); setMode('recuperar'); setMethod('email'); setStep('email'); setErr(''); setInfo(''); }}>Esqueci minha senha</a>}
+            </div>
             <div className="row" style={{ flexWrap: 'nowrap', gap: 8 }}>
               <input id="password" type={show ? 'text' : 'password'} autoComplete={signup || recover ? 'new-password' : 'current-password'} required minLength={signup || recover ? 8 : 1} maxLength={72}
                 value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -116,11 +119,15 @@ export default function Login() {
             {busy ? 'Aguarde…' : recover ? (method === 'email' && step === 'email' ? '✉️ Enviar código por e-mail' : 'Redefinir senha') : signup ? '🚀 Criar conta e começar' : 'Entrar'}
           </button>
           <p className="small muted" style={{ margin: 0 }}>
-            {recover ? '' : signup ? 'Já tem conta? ' : 'Ainda não tem conta? '}
-            {!recover && <a href="#" onClick={(e) => { e.preventDefault(); setMode(signup ? 'entrar' : 'cadastrar'); setErr(''); }}>{signup ? 'Entrar' : 'Criar conta'}</a>}
-            {' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMode(recover ? 'entrar' : 'recuperar'); setMethod('email'); setStep('email'); setErr(''); setInfo(''); }}>{recover ? 'Voltar' : 'Esqueci minha senha'}</a>
-            {recover && <>{' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMethod(method === 'email' ? 'tutor' : 'email'); setStep('email'); setErr(''); setInfo(''); }}>{method === 'email' ? 'Tenho um código do tutor' : 'Receber código por e-mail'}</a></>}
-            {' · '}Tutores: cadastre-se com o e-mail autorizado pela coordenação.
+            {recover ? <>
+              <a href="#" onClick={(e) => { e.preventDefault(); setMode('entrar'); setErr(''); setInfo(''); }}>← Voltar para entrar</a>
+              {' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMethod(method === 'email' ? 'tutor' : 'email'); setStep('email'); setErr(''); setInfo(''); }}>{method === 'email' ? 'Tenho um código do tutor' : 'Receber código por e-mail'}</a>
+            </> : signup ? <>
+              Já tem conta? <a href="#" onClick={(e) => { e.preventDefault(); setMode('entrar'); setErr(''); setInfo(''); }}>Entrar</a>
+              {' · '}Tutores: cadastre-se com o e-mail autorizado pela coordenação.
+            </> : <>
+              Ainda não tem conta? <a href="#" onClick={(e) => { e.preventDefault(); setMode('cadastrar'); setErr(''); setInfo(''); }}>Criar conta</a>
+            </>}
           </p>
         </form>
       </div>

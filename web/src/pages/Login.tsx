@@ -5,7 +5,7 @@ import { isValidPhone, maskPhone } from '../lib/phone';
 import { TRAILS, HIGHLIGHTS } from './landingContent';
 
 export default function Login() {
-  const { signIn, signUp, requestWhatsAppReset, confirmWhatsAppReset } = useAuth();
+  const { signIn, signUp, requestEmailReset, confirmEmailReset } = useAuth();
   const [mode, setMode] = useState<'entrar' | 'cadastrar' | 'recuperar'>('cadastrar');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -13,7 +13,7 @@ export default function Login() {
   const [invite, setInvite] = useState('');
   const [resetCode, setResetCode] = useState('');
   const [phone, setPhone] = useState('');
-  const [method, setMethod] = useState<'whatsapp' | 'tutor'>('whatsapp');   // recuperação de senha
+  const [method, setMethod] = useState<'email' | 'tutor'>('email');   // recuperação de senha
   const [step, setStep] = useState<'email' | 'codigo'>('email');
   const [info, setInfo] = useState('');
   const [signupMode, setSignupMode] = useState<'open' | 'invite' | 'closed'>('open');
@@ -33,14 +33,14 @@ export default function Login() {
     e.preventDefault();
     setErr(''); setInfo(''); setBusy(true);
     try {
-      if (recover && method === 'whatsapp' && step === 'email') {
-        await requestWhatsAppReset(email.trim());
+      if (recover && method === 'email' && step === 'email') {
+        await requestEmailReset(email.trim());
         setStep('codigo'); setBusy(false);
-        setInfo('Se o e-mail estiver cadastrado, enviamos um código de 6 dígitos para o WhatsApp da conta. Ele vale por 15 minutos.');
+        setInfo('Se o e-mail estiver cadastrado, enviamos um código de 6 dígitos para esse e-mail. Ele vale por 15 minutos (confira também o spam).');
         return;
       }
-      if (recover && method === 'whatsapp') {
-        await confirmWhatsAppReset(email.trim(), resetCode.trim(), password);
+      if (recover && method === 'email') {
+        await confirmEmailReset(email.trim(), resetCode.trim(), password);
         setInfo('Senha redefinida! Entre com a nova senha.'); setMode('entrar'); setStep('email'); setPassword(''); setResetCode(''); setBusy(false);
         return;
       }
@@ -83,8 +83,8 @@ export default function Login() {
             <button type="button" role="tab" aria-selected={mode === 'entrar'} className={mode === 'entrar' ? 'on' : ''} onClick={() => { setMode('entrar'); setErr(''); }}>Entrar</button>
           </div>
           <p className="muted" style={{ margin: 0 }}>
-            {recover ? (method === 'whatsapp'
-              ? (step === 'email' ? 'Informe o e-mail da conta. Enviaremos um código de confirmação para o WhatsApp cadastrado.' : 'Digite o código recebido no WhatsApp e escolha a nova senha.')
+            {recover ? (method === 'email'
+              ? (step === 'email' ? 'Informe o e-mail da conta. Enviaremos um código de confirmação para ele.' : 'Digite o código recebido por e-mail e escolha a nova senha.')
               : 'Peça ao seu tutor um código de redefinição (vale por 1 hora) e informe-o abaixo com a nova senha.') : signup ? (signupMode === 'invite' ? 'Use o código de convite que a coordenação enviou para criar sua conta e começar o treinamento.' : 'Cadastre-se e já comece o treinamento agora mesmo — é grátis e leva 30 segundos.') : 'Entre com seu e-mail e senha para continuar de onde parou.'}
           </p>
           {!isConfigured && <div className="alert">⚠️ Supabase não configurado. Defina <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code>.</div>}
@@ -92,14 +92,14 @@ export default function Login() {
           {signup && (<div><label htmlFor="name">Nome completo</label>
             <input id="name" type="text" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" /></div>)}
           <div><label htmlFor="email">E-mail</label>
-            <input id="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" readOnly={recover && method === 'whatsapp' && step === 'codigo'} /></div>
-          {signup && (<div><label htmlFor="phone">WhatsApp <span className="muted small">(confirmação e recuperação de senha)</span></label>
+            <input id="email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" readOnly={recover && method === 'email' && step === 'codigo'} /></div>
+          {signup && (<div><label htmlFor="phone">WhatsApp <span className="muted small">(confirmação e avisos)</span></label>
             <input id="phone" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={15} pattern="\(\d{2}\) 9\d{4}-\d{4}" title="Use o formato (99) 99999-9999"
               value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} placeholder="(99) 99999-9999" /></div>)}
-          {recover && !(method === 'whatsapp' && step === 'email') && (<div><label htmlFor="rcode">{method === 'whatsapp' ? 'Código de 6 dígitos' : 'Código de redefinição'}</label>
-            <input id="rcode" type="text" autoComplete={method === 'whatsapp' ? 'one-time-code' : 'off'} inputMode={method === 'whatsapp' ? 'numeric' : undefined} required maxLength={method === 'whatsapp' ? 6 : 20}
-              value={resetCode} onChange={(e) => setResetCode(method === 'whatsapp' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value)} placeholder={method === 'whatsapp' ? '000000' : 'Ex.: ABCD-2345'} /></div>)}
-          {!(recover && method === 'whatsapp' && step === 'email') && (<div><label htmlFor="password">{recover ? 'Nova senha' : 'Senha'} {(signup || recover) && <span className="muted small">(mínimo 8 caracteres)</span>}</label>
+          {recover && !(method === 'email' && step === 'email') && (<div><label htmlFor="rcode">{method === 'email' ? 'Código de 6 dígitos' : 'Código de redefinição'}</label>
+            <input id="rcode" type="text" autoComplete={method === 'email' ? 'one-time-code' : 'off'} inputMode={method === 'email' ? 'numeric' : undefined} required maxLength={method === 'email' ? 6 : 20}
+              value={resetCode} onChange={(e) => setResetCode(method === 'email' ? e.target.value.replace(/\D/g, '').slice(0, 6) : e.target.value)} placeholder={method === 'email' ? '000000' : 'Ex.: ABCD-2345'} /></div>)}
+          {!(recover && method === 'email' && step === 'email') && (<div><label htmlFor="password">{recover ? 'Nova senha' : 'Senha'} {(signup || recover) && <span className="muted small">(mínimo 8 caracteres)</span>}</label>
             <div className="row" style={{ flexWrap: 'nowrap', gap: 8 }}>
               <input id="password" type={show ? 'text' : 'password'} autoComplete={signup || recover ? 'new-password' : 'current-password'} required minLength={signup || recover ? 8 : 1} maxLength={72}
                 value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -113,13 +113,13 @@ export default function Login() {
           {info && <div className="alert" role="status">{info}</div>}
           {err && <div className="alert err" role="alert">{err}</div>}
           <button className="btn primary" style={{ justifyContent: 'center', width: '100%' }} disabled={!isConfigured || busy} type="submit">
-            {busy ? 'Aguarde…' : recover ? (method === 'whatsapp' && step === 'email' ? '📲 Enviar código por WhatsApp' : 'Redefinir senha') : signup ? '🚀 Criar conta e começar' : 'Entrar'}
+            {busy ? 'Aguarde…' : recover ? (method === 'email' && step === 'email' ? '✉️ Enviar código por e-mail' : 'Redefinir senha') : signup ? '🚀 Criar conta e começar' : 'Entrar'}
           </button>
           <p className="small muted" style={{ margin: 0 }}>
             {recover ? '' : signup ? 'Já tem conta? ' : 'Ainda não tem conta? '}
             {!recover && <a href="#" onClick={(e) => { e.preventDefault(); setMode(signup ? 'entrar' : 'cadastrar'); setErr(''); }}>{signup ? 'Entrar' : 'Criar conta'}</a>}
-            {' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMode(recover ? 'entrar' : 'recuperar'); setMethod('whatsapp'); setStep('email'); setErr(''); setInfo(''); }}>{recover ? 'Voltar' : 'Esqueci minha senha'}</a>
-            {recover && <>{' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMethod(method === 'whatsapp' ? 'tutor' : 'whatsapp'); setStep('email'); setErr(''); setInfo(''); }}>{method === 'whatsapp' ? 'Tenho um código do tutor' : 'Receber código por WhatsApp'}</a></>}
+            {' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMode(recover ? 'entrar' : 'recuperar'); setMethod('email'); setStep('email'); setErr(''); setInfo(''); }}>{recover ? 'Voltar' : 'Esqueci minha senha'}</a>
+            {recover && <>{' · '}<a href="#" onClick={(e) => { e.preventDefault(); setMethod(method === 'email' ? 'tutor' : 'email'); setStep('email'); setErr(''); setInfo(''); }}>{method === 'email' ? 'Tenho um código do tutor' : 'Receber código por e-mail'}</a></>}
             {' · '}Tutores: cadastre-se com o e-mail autorizado pela coordenação.
           </p>
         </form>
